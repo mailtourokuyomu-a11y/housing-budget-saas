@@ -18,8 +18,10 @@ allowedUtmKeys.forEach(key=>{
   if(value) safeAttributionQuery.set(key,value);
 });
 const measurementLocation=location.origin+location.pathname+(safeAttributionQuery.size?`?${safeAttributionQuery.toString()}`:'');
+const partnerSource=(currentQuery.get('utm_source')||'direct').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40)||'direct';
+const partnerMedium=(currentQuery.get('utm_medium')||'none').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40)||'none';
 gtag('config','G-DGZ4F48SR0',{page_location:measurementLocation});
-window.trackAnalyticsEvent=name=>gtag('event',name);
+window.trackAnalyticsEvent=(name,params={})=>gtag('event',name,{partner_source:partnerSource,partner_medium:partnerMedium,...params});
 </script>
 <style>
 :root{--b:#145c8e;--bg:#f4f7f9;--t:#17212b;--m:#66727e}
@@ -187,8 +189,6 @@ function diagnose(){
 
   if(errors.length){$("err").innerHTML=errors.join("<br>");$("err").style.display="block";return;}
   $("err").style.display="none";
-  window.trackAnalyticsEvent?.('free_diagnosis_complete');
-
   const loan=Math.max(0,price-down);
   const payment=monthlyPayment(loan,rate,years);
   const stressPayment=monthlyPayment(loan,rate+1,years);
@@ -233,6 +233,7 @@ function diagnose(){
   let status="good",statusText="🟢 家計上は比較的安全な可能性";
   if(price>limitBudget||monthlySurplus<0||ratio>30||afterSavings<0){status="bad";statusText="🔴 負担が大きい可能性";}
   else if(price>safeBudget||ratio>25||afterSavings<reserveNeed||retireBalance>500){status="warn";statusText="🟡 購入前に詳細確認を推奨";}
+  window.trackAnalyticsEvent?.('free_diagnosis_complete',{diagnosis_status:status});
 
   $("judge").className="judge "+status;
   $("judge").textContent=statusText;
